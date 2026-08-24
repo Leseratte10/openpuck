@@ -684,6 +684,7 @@ void SteamPuckController::begin()
 	for (int i = 0; i < NSLOT; i++) {
 		hid[i].setReportDescriptor(desc, descLen);
 		hid[i].setReportCallback(GETCB[i], SETCB[i]);
+		hid[i].enableOutEndpoint(true);
 
 		// 1ms USB poll (was default 10ms = 100/s cap -> choppy)
 		hid[i].setPollInterval(1);
