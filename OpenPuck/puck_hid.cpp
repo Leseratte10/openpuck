@@ -293,8 +293,14 @@ static void handleSet(int slot, uint8_t rid, hid_report_type_t type,
 #endif
 		return;
 	}
-	if (type != HID_REPORT_TYPE_FEATURE || n < 1)
+	if (type != HID_REPORT_TYPE_FEATURE || n < 1) {
+		if (Serial.availableForWrite() > 80) {
+			Serial.printf("#hndlSet if%d rid=%02X n=%u\n", slot, rid, type);
+		}
+
 		return;
+	}
+
 	Slot &S = g_slot[slot];
 	uint8_t cmd = b[0], len = (n > 1) ? b[1] : 0;
 	const uint8_t *pl = b + 2;
@@ -544,8 +550,16 @@ static void handleSet(int slot, uint8_t rid, hid_report_type_t type,
 static uint16_t handleGet(int slot, uint8_t rid, hid_report_type_t type,
 			  uint8_t *buf, uint16_t reqlen)
 {
-	if (type != HID_REPORT_TYPE_FEATURE)
+
+
+
+	if (type != HID_REPORT_TYPE_FEATURE) {
+			if (Serial.availableForWrite() > 80) {
+			Serial.printf("#hndlGet if%d rid=%02X n=%u\n", slot, rid, type);
+		}
 		return 0;
+	}
+		
 
 	// Do NOT treat a feature GET as "Steam is driving." A bare read is weak evidence: on Linux the kernel
 	// hid-steam driver (and any hidapi enumerator) issues GET_FEATURE probes even with Steam's window closed,
