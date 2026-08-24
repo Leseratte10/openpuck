@@ -255,18 +255,8 @@ static void handleSet(int slot, uint8_t rid, hid_report_type_t type,
 		// exact condition under which Steam loops the same haptic command (-> connect/wake buzz loop).
 		bool muted = g_resumeMs &&
 			     millis() - g_resumeMs < POST_RESUME_MUTE_MS;
-		// NOTE: report id 0x81 is NOT dropped here, unlike the feature-0x01 cmd 0x81. The two 0x81s live in
-		// DIFFERENT id spaces (SDL steam/controller_structs.h vs controller_constants.h):
-		//   OUTPUT  rid 0x81 = ID_OUT_REPORT_HAPTIC_PULSE, MsgHapticPulse {u8 side; u16 on_us; u16 off_us;
-		//                      u16 repeat_count} = the 7-byte "00.."/"01.." (side=left/right) reports Steam
-		//                      fires for trackpad CLICK feedback ("Regular Press"), the trigger FULL-PULL
-		//                      click and GripSense cues.
-		//   FEATURE cmd 0x81 = ID_CLEAR_DIGITAL_MAPPINGS (the mapping-engine reset, dropped below).
-		// Dropping the OUTPUT form as if it were the same command is what made those haptics missing
-		// (issues #163 / #166): "Soft Press" survived because it rides 0x82 ID_OUT_REPORT_HAPTIC_COMMAND,
-		// while every pulse-based click was thrown away. Pulses are self-terminating (repeat_count in the
-		// payload), so there is no latch to strand and no stop frame to lose.
-		if (g_hapticRelay && rid >= 0x80 && rid <= 0x86 && n >= 1 &&
+
+		if (g_hapticRelay && rid >= 0x80 && rid <= 0x89 && n >= 1 &&
 		    hapticRelaySlotOk(slot) && !lizardActive() && !muted) {
 			if (!haptic82Blocked(slot)) {
 				relayEnqueue(rid, b,
@@ -294,10 +284,6 @@ static void handleSet(int slot, uint8_t rid, hid_report_type_t type,
 		return;
 	}
 	if (type != HID_REPORT_TYPE_FEATURE || n < 1) {
-		if (Serial.availableForWrite() > 80) {
-			Serial.printf("#hndlSet if%d rid=%02X n=%u\n", slot, rid, type);
-		}
-
 		return;
 	}
 
@@ -550,16 +536,9 @@ static void handleSet(int slot, uint8_t rid, hid_report_type_t type,
 static uint16_t handleGet(int slot, uint8_t rid, hid_report_type_t type,
 			  uint8_t *buf, uint16_t reqlen)
 {
-
-
-
 	if (type != HID_REPORT_TYPE_FEATURE) {
-			if (Serial.availableForWrite() > 80) {
-			Serial.printf("#hndlGet if%d rid=%02X n=%u\n", slot, rid, type);
-		}
 		return 0;
 	}
-		
 
 	// Do NOT treat a feature GET as "Steam is driving." A bare read is weak evidence: on Linux the kernel
 	// hid-steam driver (and any hidapi enumerator) issues GET_FEATURE probes even with Steam's window closed,
@@ -698,7 +677,7 @@ void SteamPuckController::begin()
 	for (int i = 0; i < NSLOT; i++) {
 		hid[i].setReportDescriptor(desc, descLen);
 		hid[i].setReportCallback(GETCB[i], SETCB[i]);
-		hid[i].enableOutEndpoint(true);
+		//hid[i].enableOutEndpoint(true);
 
 		// 1ms USB poll (was default 10ms = 100/s cap -> choppy)
 		hid[i].setPollInterval(1);
